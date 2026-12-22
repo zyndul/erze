@@ -223,7 +223,12 @@ SPR.nuty = ['#e0404f', '#3a6fc9', '#f2c14e', '#4caf50'].map(function (c) {
 
 var MYSLI = ['Rzygam pracą', 'Dupa mnie boli', 'Jestem przegrywem', 'Znów się nie mogę zabrać', 'Nie stać mnie na koks', 'Stać mnie na koks',
   'Baba zła', 'Chłop zły', 'KAPITALIS!', 'AI odbiera nam radość z tworzenia', 'Nienawistna defekacja',
-  'RAZEM znowu OSOBNO', 'Batyr jest najpiemkniejszy', 'Przemoc filosemicka', 'NO FUTURE', 'Oh shit, here we go again', 'Zawsze pod górkę :('];
+  'RAZEM znowu OSOBNO', 'Batyr jest najpiemkniejszy', 'Przemoc filosemicka', 'NO FUTURE', 'Oh shit, here we go again', 'Zawsze pod górkę :(',
+  'Mdli mnie... to Polska', 'jestem PRAWDZIWYM STARYM ŚMIERDZĄCYM TIROWCEM', 'siedem dni na dupie gacie bez zmiany', 'Rozkraczył się Passat', 
+  'chujnia', 'grzybnia', 'chujnia z grzybnią', 'ŁOJDYRYDY', 'Twoja stara pierze w rzece', 'Boga nie ma', 'buk jest', 'myśl chujowa testowa #1', 
+  'myśl chujowa testowa #2', 'kociej mordy dostaniesz', 'czyraki na dupie', 'krzywa przegroda', 'premia roczna 21,37 zł', 'nie wiem co napisać', 
+  'DOPRZO DUPOLSKO!1', 'Ksawery ma krzywe włosy', 'TROMTARDACJA!', 'no nie wiem'
+];
 
 // ---------- Stan gry ----------
 var CONTINUE_START = 3;
