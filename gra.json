@@ -1,0 +1,18 @@
+{
+  "id": "erze",
+  "title": "Erze",
+  "author": "Oskar Żyndul",
+  "poem": "„Erze”, Oskar Żyndul, Ściek nr 16",
+  "mode": "events",
+  "score": { "order": "desc", "unit": "points" },
+  "levels": [],
+  "rules": "zasady.js",
+  "limits": { "minMs": 10000, "maxMs": 1800000, "maxScore": 1000, "maxScorePerSec": 0, "maxPauseMs": 600000 },
+  "stats": {
+    "ukonczone_levele": "ukończone levele",
+    "uzyte_continue": "użyte continue",
+    "zycia_stracone": "utracone życia",
+    "wygrana": "przejście całej gry (0/1)"
+  },
+  "achievements": []
+}

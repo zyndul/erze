@@ -93,7 +93,16 @@ function szum(dur, vol, hp) {
   s.connect(f); f.connect(g); g.connect(gSfx); s.start();
 }
 var sfx = {
-  pacKomar: function () { ton('sawtooth', 210, 140, 0.16, 0.1); ton('square', 900, 200, 0.06, 0.1, 0.12); },
+  // bzzzz: piła z szybkim drganiem częstotliwości (LFO), która opada i cichnie
+  bzz: function (d) {
+    if (!AC || !dzwiekiOn) return;
+    d = d || 0.4; var t0 = AC.currentTime, o = AC.createOscillator(), l = AC.createOscillator(), lg = AC.createGain(), g = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(250, t0); o.frequency.linearRampToValueAtTime(140, t0 + d);
+    l.frequency.value = 45; lg.gain.value = 45; l.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.11, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + d);
+    o.connect(g); g.connect(gSfx); o.start(t0); l.start(t0); o.stop(t0 + d + 0.03); l.stop(t0 + d + 0.03);
+  },
+  pacKomar: function () { sfx.bzz(0.4); ton('square', 900, 200, 0.05, 0.08); },
   pacCma: function () { ton('sine', 150, 50, 0.14, 0.25); szum(0.05, 0.06, 300); },
   muga: function () { szum(0.55, 0.12, 1500); ton('sawtooth', 120, 60, 0.4, 0.05); },
   pudlo: function () { ton('square', 140, 100, 0.05, 0.05); },
@@ -134,17 +143,28 @@ function serce(x, y, on) {
 
 // ---------- Sprity ----------
 var SPR = {};
-SPR.auto = mk(26, 28, function (R) {
-  R('#2b2f3a', 2, 0, 22, 4); R('#f2c14e', 3, 0, 20, 3); R('#ffe08a', 3, 0, 20, 1);
-  R('#555b66', 5, 4, 2, 3); R('#555b66', 19, 4, 2, 3);
-  R('#1d1f27', 2, 9, 2, 5); R('#1d1f27', 22, 9, 2, 5); R('#1d1f27', 2, 21, 2, 5); R('#1d1f27', 22, 21, 2, 5);
-  R('#3a6fc9', 4, 7, 18, 20); R('#2d57a3', 4, 7, 18, 4); R('#2b2f3a', 6, 11, 14, 2); R('#5b8fe0', 6, 13, 14, 7);
-  R('#2b2f3a', 6, 20, 14, 3); R('#3a6fc9', 11, 15, 4, 3); R('#ffd54a', 10, 14, 6, 1);
-  R('#e0404f', 4, 25, 4, 2); R('#e0404f', 18, 25, 4, 2);
+// Auto zza i z góry (v5): pług jest z przodu, więc auto przykrywa go i wystają tylko końcówki po bokach (+ 1 piksel nad szybą)
+SPR.auto = mk(30, 17, function (R) {
+  R('#f2c14e', 0, 1, 30, 8); R('#ffe08a', 0, 0, 30, 1); R('#b8860b', 0, 9, 30, 1);
+  [0, 2, 27, 29].forEach(function (x) { R('#2b2f3a', x, 1, 1, 8); });
+  R('#1d1f27', 4, 11, 3, 6); R('#1d1f27', 23, 11, 3, 6);
+  R('#2b2f3a', 7, 1, 16, 2); R('#4a5a78', 8, 1, 3, 1);
+  R('#5b8fe0', 6, 3, 18, 4); R('#8fb4f0', 6, 3, 18, 1);
+  R('#2b2f3a', 6, 7, 18, 4); R('#3a6fc9', 13, 8, 4, 1); R('#5a3a24', 13, 9, 4, 2); R('#5a3a24', 12, 10, 1, 1); R('#5a3a24', 17, 10, 1, 1);
+  R('#3a6fc9', 5, 11, 20, 4); R('#5b8fe0', 5, 11, 20, 1);
+  R('#e0404f', 6, 12, 4, 2); R('#e0404f', 20, 12, 4, 2); R('#ff9a9a', 6, 12, 4, 1); R('#ff9a9a', 20, 12, 4, 1);
+  R('#fff', 12, 13, 6, 2); R('#2b2f3a', 13, 14, 1, 1); R('#2b2f3a', 15, 14, 1, 1); R('#2b2f3a', 16, 14, 1, 1);
+  R('#2d57a3', 5, 15, 20, 1);
 });
-SPR.chmurka = mk(20, 10, function (R) {
-  [[6, 0, 8, 1], [3, 1, 14, 1], [1, 2, 18, 1], [0, 3, 20, 5], [1, 8, 18, 1], [3, 9, 14, 1]].forEach(function (r) { R('#6b3fa0', r[0], r[1], r[2], r[3]); });
-  [[6, 1, 8, 1], [3, 2, 14, 1], [1, 3, 18, 5], [3, 8, 14, 1]].forEach(function (r) { R('#a47fe0', r[0], r[1], r[2], r[3]); });
+// Dymek z myślami jak z komiksu: bardzo jasnoniebieski, falisty obrys, ogonek z kółek (pikselowo, liczone z sumy kół)
+SPR.chmurka = mk(20, 13, function (R) {
+  var K = [[5.5, 6.5, 4], [10, 4.2, 4.4], [14.5, 6.2, 4.2], [9, 8, 4], [3.5, 8, 2.8], [16.5, 8.5, 2.8], [8.5, 11.6, 1.3], [6.5, 12.3, 0.8]];
+  function wew(x, y) { for (var i = 0; i < K.length; i++) { var dx = x + 0.5 - K[i][0], dy = y + 0.5 - K[i][1]; if (dx * dx + dy * dy <= K[i][2] * K[i][2]) return true; } return false; }
+  for (var y = 0; y < 13; y++) for (var x = 0; x < 20; x++) {
+    if (!wew(x, y)) continue;
+    var brzeg = !wew(x - 1, y) || !wew(x + 1, y) || !wew(x, y - 1) || !wew(x, y + 1);
+    R(brzeg ? '#6d8fb3' : '#e3f3ff', x, y, 1, 1);
+  }
 });
 
 SPR.komar = mk(7, 5, function (R) { R('#2b2f3a', 1, 2, 5, 1); R('#2b2f3a', 0, 3, 1, 1); R('#cfd8e6', 2, 0, 2, 2); R('#cfd8e6', 4, 1, 2, 1); R('#e0404f', 6, 2, 1, 1); R('#2b2f3a', 2, 3, 1, 2); R('#2b2f3a', 4, 3, 1, 2); });
@@ -179,7 +199,23 @@ SPR.zajac = mk(15, 11, function (R) {
   R('#a47749', 1, 1, 3, 1); R('#a47749', 1, 9, 3, 1); R('#b98a5a', 11, 3, 4, 5); R('#222', 14, 4, 1, 1); R('#222', 14, 7, 1, 1);
   R('#a47749', 7, 0, 5, 1); R('#a47749', 7, 10, 5, 1); R('#b98a5a', 12, 1, 3, 1); R('#b98a5a', 12, 9, 3, 1);
 });
-SPR.kamien = mk(7, 6, function (R) { R('#6e737e', 1, 0, 4, 1); R('#8e939e', 0, 1, 6, 3); R('#6e737e', 1, 4, 4, 1); R('#b6bac4', 1, 1, 2, 1); });
+// Kamienie: fasety (jasna góra, ciemny dół), cienki obrys, pęknięcie; dwa kształty dla różnorodności
+function wiel(g, pts, col) { g.fillStyle = col; g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0] * 2, p[1] * 2); else g.moveTo(p[0] * 2, p[1] * 2); }); g.closePath(); g.fill(); }
+SPR.kamien = mk(24, 18, function (R, g) {
+  wiel(g, [[2, 1], [6, 0], [10, 1], [12, 4], [11, 8], [6, 9], [2, 8], [0, 5]], '#5b606b');
+  wiel(g, [[2.6, 1.6], [6, 0.6], [9.6, 1.6], [11.4, 4], [10.5, 7.5], [6, 8.4], [2.5, 7.5], [0.7, 5]], '#8e939e');
+  wiel(g, [[2.6, 1.6], [6, 0.6], [9.6, 1.6], [7, 4], [4, 5], [0.7, 5]], '#b9bdc7');
+  wiel(g, [[7, 4], [11.4, 4], [10.5, 7.5], [6, 8.4], [5, 6]], '#666b77');
+  g.strokeStyle = '#4a4e59'; g.lineWidth = 1; g.beginPath(); g.moveTo(11, 14); g.lineTo(13, 12); g.lineTo(12, 10); g.lineTo(15, 9); g.stroke();
+  R('#e4e7ee', 8, 4, 2, 2);
+});
+SPR.kamien2 = mk(24, 16, function (R, g) {
+  wiel(g, [[1, 2], [4, 0], [8, 1], [11, 3], [10, 6], [5, 7], [1, 6]], '#5b606b');
+  wiel(g, [[1.6, 2.4], [4, 0.7], [7.8, 1.6], [10.4, 3.1], [9.6, 5.6], [5, 6.4], [1.6, 5.6]], '#8e939e');
+  wiel(g, [[1.6, 2.4], [4, 0.7], [7.8, 1.6], [6, 3.5], [1.6, 4.4]], '#b9bdc7');
+  wiel(g, [[6, 3.5], [10.4, 3.1], [9.6, 5.6], [5, 6.4]], '#666b77');
+  R('#e4e7ee', 6, 3, 2, 2);
+});
 SPR.ucho = mk(2, 6, function (R) { R('#b98a5a', 0, 0, 2, 6); R('#e8b4b0', 0, 0, 1, 3); });
 SPR.nuty = ['#e0404f', '#3a6fc9', '#f2c14e', '#4caf50'].map(function (c) {
   return mk(7, 9, function (R) { R(c, 3, 0, 1, 7); R(c, 4, 0, 3, 1); R(c, 5, 1, 2, 1); R(c, 6, 2, 1, 2); R(c, 0, 6, 4, 3); R(c, 1, 5, 2, 1); });
@@ -201,7 +237,7 @@ var POZIOMY = [
   { tytul: ['„Zlatują się komary jebane.”'], instr: 'Stukaj w komary i ćmy, zanim dolecą do twarzy. Co 10 ubitych odpala się MUGA, która ubija wszystko naraz.', make: poziom2 },
   { tytul: ['„Rano ochoczo wsiadam na rower.”'], instr: 'Ukrywaj się w cieniu przed upałem, uciekaj przed muchami i pszczołami. Butelka daje życie.', make: poziom3 },
   { tytul: ['„Zając pod koła skoczył,', 'gdzie ja miałem oczy.”'], instr: 'Omijaj zające wyskakujące z krzaków i kamienie. Przetrwaj minutę.', make: poziom4 },
-  { tytul: ['„Popełniłem tę głupią piosenkę.”'], instr: 'Stukaj nutki w kolumnach, kiedy dotrą do linii. Każda trafiona dopisuje kolejne słowa piosenki.', make: poziom5 }
+  { tytul: ['„Popełniłem tę głupią piosenkę.”'], instr: 'Stuknij kolumnę dokładnie wtedy, gdy nutka dotknie przerywanej linii. Za wcześnie albo za późno to skucha i strata życia. Każda trafiona nutka dopisuje kolejne słowa piosenki.', make: poziom5 }
 ];
 
 // ---------- HUD ----------
@@ -252,9 +288,9 @@ function tloPapier() { ctx.fillStyle = P.papier; ctx.fillRect(0, 0, W, H); }
 // ---------- Poziom 1: auto ze spychaczem (fake-3D) ----------
 function poziom1() {
   var rng = makeRng();
-  var t = 0, zyc = 5, scroll = 0, carX = 180, target = 180, os = 0;
+  var t = 0, zyc = 5, scroll = 0, carX = 180, target = 180, os = 0, etap = 'jazda', finT = 0;
   var chmurki = [], deco = [], iskry = [], blysk = 0, nastepna = 0.6, koniec = false, ostatnie = [];
-  var HIT_Z = 1.2, CAR_Y = 496;
+  var HIT_Z = 1.02, CAR_Y = 540;   // chmurka jest oceniana na wysokości pługu (nowe auto jest niższe: pług ~y 540)
   function predkosc() { return 1.5 + 0.8 * Math.min(1, t / 60); }
   function pol(y) { return 4 + (y - 250) / 390 * 210; }   // szerokość drogi (połowa) w zależności od odległości
   function ekranY(z) { return 249 + 300 / z; }
@@ -280,8 +316,9 @@ function poziom1() {
 
   function update(dt) {
     t += dt; scroll += predkosc() * dt; blysk = Math.max(0, blysk - dt);
-    os = osz(); if (os) target = clamp(target + os * 280 * dt, 56, 304);
-    carX += (target - carX) * Math.min(1, dt * 14);
+    os = osz(); if (os && etap === 'jazda') target = clamp(target + os * 280 * dt, 56, 304);
+    if (etap === 'fin') target = 180;
+    carX += (target - carX) * Math.min(1, dt * (etap === 'fin' ? 3 : 14));
     // spawn
     if (t < 54) { nastepna -= dt; if (nastepna <= 0) { spawn(); nastepna = 1.5 - 0.8 * (t / 54) + rng.float() * 0.3; } }
     // dekoracje
@@ -297,7 +334,7 @@ function poziom1() {
         if (!c.zdecydowana && c.z <= HIT_Z) {
           c.zdecydowana = true;
           var cx = 180 + c.u * pol(ekranY(HIT_Z));
-          if (Math.abs(cx - carX) < 62) {
+          if (Math.abs(cx - carX) < 72) {   // pług ma 120 px szerokości, chmurka ~120 px
             c.stan = 'leci'; c.x = cx; c.y = ekranY(HIT_Z) - 20; c.vx = (cx >= carX ? 1 : -1) * (300 + rng.float() * 140); c.vy = -120 - rng.float() * 80; c.rot = 0; c.vr = (cx >= carX ? 1 : -1) * 6;
             sfx.pisk(); emit('chmurka_trafiona', { n: 1 });
             for (var i = 0; i < 8; i++) iskry.push({ x: cx, y: c.y, vx: (rng.float() - 0.5) * 300, vy: (rng.float() - 0.7) * 260, t: 0.5 });
@@ -309,15 +346,16 @@ function poziom1() {
     chmurki = chmurki.filter(function (c) { return c.stan === 'leci' ? (c.x > -120 && c.x < W + 120 && c.y < H + 80) : c.z > 0.65; });
     iskry.forEach(function (s) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 600 * dt; s.t -= dt; });
     iskry = iskry.filter(function (s) { return s.t > 0; });
-    if (!koniec) {
+    if (etap === 'fin') { finT += dt; if (finT >= 2.9 && !koniec) zakoncz(true); }   // finał: auto jedzie do końca drogi, do chatki
+    else if (!koniec) {
       if (zyc <= 0) { zakoncz(false); }
-      else if (t >= 60) { zakoncz(true); }
+      else if (t >= 60) { etap = 'fin'; finT = 0; }
     }
   }
 
   function skala(z) { return clamp(Math.round(11 / z), 2, 6); }
   function rysujChmurke(x, yDol, s, tx, rot) {
-    var w = 20 * s, h = 10 * s;
+    var w = 20 * s, h = 13 * s;
     ctx.save(); ctx.translate(x, yDol - h / 2); if (rot) ctx.rotate(rot);
     ctx.drawImage(SPR.chmurka, -w / 2, -h / 2, w, h);
     if (s >= 3) {
@@ -325,8 +363,8 @@ function poziom1() {
       if (tx.length > 13) { var sl = tx.split(' '), best = 1, bd = 1e9; for (var i = 1; i < sl.length; i++) { var d = Math.abs(sl.slice(0, i).join(' ').length - sl.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } } lines = [sl.slice(0, best).join(' '), sl.slice(best).join(' ')]; }
       var mx = 0; lines.forEach(function (l) { mx = Math.max(mx, l.length); });
       var fs = Math.min(s * 2.9, (17 * s) / (mx * 0.6));
-      if (fs >= 5.5) { ctx.font = 'bold ' + fs + 'px ' + MONO; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        lines.forEach(function (l, i) { ctx.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.1); }); }
+      if (fs >= 5.5) { ctx.font = 'bold ' + fs + 'px ' + MONO; ctx.fillStyle = '#2b3a55'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        lines.forEach(function (l, i) { ctx.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.1 - 0.4 * s); }); }
     }
     ctx.restore();
   }
@@ -380,9 +418,11 @@ function poziom1() {
     lista.sort(function (a, b) { return b.z - a.z; });
     lista.forEach(function (o) { o.f(); });
     // auto
-    var bob = Math.sin(t * 22) * 0.8;
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(carX, 604, 48, 6, 0, 0, 6.3); ctx.fill();
-    ctx.drawImage(SPR.auto, carX - 52, CAR_Y + bob, 104, 112);
+    var e = etap === 'fin' ? Math.min(1, finT / 2.5) : 0; e = e * e * (3 - 2 * e);
+    var sc = 1 - 0.88 * e, aw = SPR.auto.width * 4 * sc, ah = SPR.auto.height * 4 * sc;
+    var dol = 608 + (272 - 608) * e + Math.sin(t * 22) * 0.8 * (1 - e);   // na końcu auto odjeżdża w głąb drogi i maleje
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(carX, dol - 2, aw * 0.46, 6 * sc, 0, 0, 6.3); ctx.fill();
+    ctx.drawImage(SPR.auto, carX - aw / 2, dol - ah, aw, ah);
     iskry.forEach(function (s) { ctx.fillStyle = '#f2c14e'; ctx.fillRect(s.x, s.y, 4, 4); });
     if (blysk > 0) { ctx.fillStyle = 'rgba(224,64,79,' + (blysk * 0.8) + ')'; ctx.fillRect(0, 0, W, H); }
     // HUD
@@ -399,12 +439,34 @@ function poziom1() {
 
 // ---------- Wspólne dla leveli 2–5 ----------
 function czasTxt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
-function rowerRys(x, y, rot, sk, mig) {
+// skr (-1..1): skręt kierownicy w stronę ruchu; przednie koło z kierownicą obraca się, a cały rower leciutko się przechyla
+function rowerRys(x, y, rot, sk, mig, skr) {
   if (mig) return;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+  skr = skr || 0;
+  ctx.save(); ctx.translate(x, y); ctx.rotate((rot || 0) + skr * 0.08);
   ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(4, 4, 11 * sk / 3, 30 * sk / 3, 0, 0, 6.3); ctx.fill();
-  ctx.drawImage(SPR.rower, -9 * sk, -16 * sk, 18 * sk, 32 * sk);
+  ctx.drawImage(SPR.rower, 0, 12, 18, 20, -9 * sk, -4 * sk, 18 * sk, 20 * sk);   // tył roweru
+  ctx.save(); ctx.translate(0, -5 * sk); ctx.rotate(skr * 0.4);                    // przód obraca się wokół osi kierownicy
+  ctx.drawImage(SPR.rower, 0, 0, 18, 12, -9 * sk, -11 * sk, 18 * sk, 12 * sk);
   ctx.restore();
+  ctx.restore();
+}
+// Korona drzewa z prostego IFS: 3 przekształcenia (skala, obrót, przesunięcie), punkty orbity = środki elips (kępy z naturalnymi prześwitami)
+function ifsKorona(rng, R) {
+  var mapy = [], baza = rng.float() * 6.28;
+  for (var i = 0; i < 3; i++) {
+    var a = baza + i * 2.094 + (rng.float() - 0.5) * 0.6;
+    mapy.push({ s: 0.5 + rng.float() * 0.12, r: (rng.float() - 0.5) * 1.4, tx: Math.cos(a) * (0.55 + rng.float() * 0.2), ty: Math.sin(a) * (0.55 + rng.float() * 0.2) });
+  }
+  var x = 0, y = 0, pts = [];
+  for (var n = 0; n < 34; n++) {
+    var m = mapy[rng.int(3)], c = Math.cos(m.r), s = Math.sin(m.r), nx = m.s * (c * x - s * y) + m.tx, ny = m.s * (s * x + c * y) + m.ty;
+    x = nx; y = ny; if (n >= 5) pts.push({ x: x, y: y, k: (n - 5) / 28 });
+  }
+  var mx = 0.01; pts.forEach(function (p) { mx = Math.max(mx, Math.hypot(p.x, p.y)); });
+  return pts.map(function (p) {
+    return { ox: p.x / mx * R * 0.72, oy: p.y / mx * R * 0.72, rx: R * (0.2 + rng.float() * 0.13), ry: R * (0.17 + rng.float() * 0.11), rot: rng.float() * 3.14, k: p.k };   // k: głębokość iteracji (liście na końcach kołyszą się mocniej)
+  });
 }
 function paskCzasu(t, dlug, ikona) {
   paskPostepu(t / dlug, false);
@@ -443,7 +505,8 @@ function poziom2() {
     emit('ubity', { typ: w.typ, muga: muga ? 1 : 0 });
   }
   function uzyjMuge() {
-    var n = 0; wr.forEach(function (w) { if (!w.usun) { zabij(w, true); n++; } });
+    var n = 0, ginace = []; wr.forEach(function (w) { if (!w.usun) { zabij(w, true); n++; ginace.push(w.typ); } });
+    ginace.slice(0, 7).forEach(function (typ, i) { setTimeout(function () { if (typ === 'komar') sfx.bzz(0.22); else sfx.pacCma(); }, 90 + i * 85); });   // seria dźwięków, nie jeden wrzask
     odMugi = 0; mBlysk = 0.45; sfx.muga(); emit('muga', { n: n });
   }
   function update(dt) {
@@ -459,7 +522,7 @@ function poziom2() {
       w.jt -= dt; if (w.jt <= 0) { w.jt = 0.3 + rng.float() * 0.7; w.jx = (rng.float() - 0.5) * 170; w.jy = (rng.float() - 0.5) * 170; }   // losowe zrywy w bok
       w.x += (dx / d * w.v - dy / d * wob + w.jx) * dt; w.y += (dy / d * w.v + dx / d * wob + w.jy) * dt;
       if (w.ucieka && d < w.flee) { w.stan = 'ucieka'; var a = Math.atan2(-dy, -dx); w.dx = Math.cos(a) * 240; w.dy = Math.sin(a) * 240 - 40; }
-      else if (d < 46) { w.usun = true; strac(); }
+      else if (d < 54) { w.usun = true; strac(); }   // twarz ma ~120 px szerokości, robal liczy się, gdy dotknie jej obrysu
     });
     wr = wr.filter(function (w) { return !w.usun; });
     packi.forEach(function (p) { p.t -= dt; }); packi = packi.filter(function (p) { return p.t > 0; });
@@ -513,21 +576,36 @@ function poziom2() {
 function poziom3() {
   var rng = makeRng();
   var t = 0, zyc = 5, heat = 0, px = 180, target = 180, os = 0, inv = 0, blysk = 0, koniec = false, scroll = 0, dymT = 0;
+  var faza = 'jazda', finT = 0, by3 = 500, skr = 0, pxPrev = 180;
   var SP = 165, PY = 500;
-  var strefy = [], muchy = [], butle = [], boki = [], dym = [], kur = 640, kurB = 680, nastM = 1.0, nastBut = 8;
+  var drzewa = [], muchy = [], butle = [], boki = [], dym = [], kur = 640, kurB = 680, nastM = 1.0, nastBut = 8;
+  // cień w punkcie: suma elips rzucanych przez korony drzew (te same elipsy, co rysowana korona, przesunięte w stronę drogi)
+  var SKALA_CIENIA = 1.3;   // cień jest większy od samej korony
+  function elCienia(d, e, sway) { return { x: d.x + (d.side < 0 ? d.reach : -d.reach) + e.ox * SKALA_CIENIA + sway, y: d.y + d.sdy + e.oy * SKALA_CIENIA + sway * 0.6, rx: e.rx * SKALA_CIENIA, ry: e.ry * SKALA_CIENIA }; }
+  function wCieniu(x, y) {
+    for (var i = 0; i < drzewa.length; i++) {
+      var d = drzewa[i]; if (Math.abs(d.y + d.sdy - y) > d.R * 1.7) continue;
+      for (var j = 0; j < d.el.length; j++) {
+        var e = d.el[j], c = elCienia(d, e, 0), dx = x - c.x, dy = y - c.y, co = Math.cos(-e.rot), si = Math.sin(-e.rot);
+        var u = (dx * co - dy * si) / c.rx, v = (dx * si + dy * co) / c.ry;
+        if (u * u + v * v < 0.85) return true;
+      }
+    }
+    return false;
+  }
   function gen() {
     while (kur > -500) {
       kur -= 330 + rng.float() * 250;
-      var len = 220 + rng.float() * 160, w = 120 + rng.float() * 100, typ = rng.int(5), x0 = 70, x1 = 290;
-      if (typ === 0) x1 = 70 + w; else if (typ === 1) x0 = 290 - w; else if (typ === 2) { x0 = 180 - w / 2; x1 = 180 + w / 2; }
-      // cień jako nierówna plama z nakładających się kół (jak rzucany przez korony drzew), zwężona na końcach
-      var kola = [], sz = x1 - x0, kk = Math.max(1, Math.round(sz / 75));
-      for (var yy = 0; yy <= len; yy += 36) {
-        var kont = 0.5 + 0.5 * Math.sin(Math.PI * yy / len);
-        for (var q = 0; q < kk; q++) kola.push({ x: x0 + (q + 0.5 + (rng.float() - 0.5) * 0.6) * sz / kk, y: yy + (rng.float() - 0.5) * 24, r: (28 + rng.float() * 26) * (0.5 + 0.5 * kont) });
+      // kępa drzew po jednej albo obu stronach drogi; cień każdej korony pada na drogę (zasięg decyduje, jak daleko sięga)
+      var len = 220 + rng.float() * 160, typ = rng.int(5), n = Math.max(2, Math.round(len / 105));
+      var strony = typ === 0 ? [-1] : (typ === 1 ? [1] : [-1, 1]);
+      var zasieg = typ >= 3 ? 170 + rng.float() * 50 : 110 + rng.float() * 70;
+      for (var s = 0; s < strony.length; s++) for (var q = 0; q < n; q++) {
+        var R = 46 + rng.float() * 22;
+        drzewa.push({ side: strony[s], x: strony[s] < 0 ? 14 + rng.float() * 16 : 330 + rng.float() * 16, y: kur - len + (q + 0.5 + (rng.float() - 0.5) * 0.5) * len / n,
+          R: R, reach: zasieg * (0.9 + rng.float() * 0.2), sdy: rng.float() * 24, ph: rng.float() * 6.3, el: ifsKorona(rng, R) });
       }
-      var pl = []; for (var i = 0; i < 7; i++) { var ci = rng.int(kola.length); pl.push({ ci: ci, fx: rng.float() - 0.5, fy: rng.float() - 0.5, r: 3 + rng.float() * 4 }); }
-      strefy.push({ y0: kur - len, y1: kur, x0: x0, x1: x1, pl: pl, kola: kola }); kur -= len;
+      kur -= len;
     }
     while (kurB > -200) { kurB -= 80 + rng.float() * 110; var l = rng.float() < 0.5; boki.push({ x: l ? 8 + rng.float() * 44 : 308 + rng.float() * 44, y: kurB, r: 16 + rng.float() * 22, d: rng.float() < 0.5 }); }
   }
@@ -538,10 +616,11 @@ function poziom3() {
   }
   function update(dt) {
     t += dt; scroll += SP * dt; inv = Math.max(0, inv - dt); blysk = Math.max(0, blysk - dt);
-    os = osz(); if (os) target = clamp(target + os * 260 * dt, 84, 276);
+    os = osz(); if (os && faza === 'jazda') target = clamp(target + os * 260 * dt, 84, 276);
     px += (target - px) * Math.min(1, dt * 12);
+    skr += (clamp((px - pxPrev) / Math.max(dt, 0.001) / 220, -1, 1) - skr) * Math.min(1, dt * 12); pxPrev = px;
     var dy = SP * dt; kur += dy; kurB += dy;
-    strefy.forEach(function (z) { z.y0 += dy; z.y1 += dy; }); strefy = strefy.filter(function (z) { return z.y0 < 760; });
+    drzewa.forEach(function (d) { d.y += dy; }); drzewa = drzewa.filter(function (d) { return d.y < 800; });
     boki.forEach(function (b) { b.y += dy; }); boki = boki.filter(function (b) { return b.y < 700; });
     gen();
     nastM -= dt;
@@ -552,24 +631,28 @@ function poziom3() {
     muchy.forEach(function (m) {
       if (m.bee) m.vx = clamp((px - m.x) * 0.9, -75, 75); else m.vx += Math.sin(t * 6 + m.ph) * 4;
       m.x += m.vx * dt; m.y += m.vy * dt;
-      if (inv <= 0 && !koniec && Math.hypot(m.x - px, m.y - PY) < 26) { m.usun = true; strata(m.bee ? 'pszczola' : 'mucha'); }
+      if (faza === 'jazda' && inv <= 0 && !koniec && Math.abs(m.x - px) < 25 && Math.abs(m.y - PY) < 46) { m.usun = true; strata(m.bee ? 'pszczola' : 'mucha'); }   // prostokąt dopasowany do roweru (±15 × ±36) + owad (±10)
     });
     muchy = muchy.filter(function (m) { return !m.usun && m.y < 700; });
     nastBut -= dt;
     if (nastBut <= 0 && t < 52) { butle.push({ x: 100 + rng.float() * 160, y: -20 }); nastBut = 11 + rng.float() * 6; }
     butle.forEach(function (b) {
       b.y += dy;
-      if (Math.hypot(b.x - px, b.y - PY) < 32) { b.usun = true; if (zyc < 5) zyc++; sfx.pickup(); emit('butelka', {}); }
+      if (Math.abs(b.x - px) < 28 && Math.abs(b.y - by3) < 48) { b.usun = true; if (zyc < 5) zyc++; sfx.pickup(); emit('butelka', {}); }
     });
     butle = butle.filter(function (b) { return !b.usun && b.y < 700; });
-    var cien = strefy.some(function (z) { return z.kola.some(function (c) { return Math.hypot(px - c.x, PY - (z.y0 + c.y)) < c.r * 0.92; }); });
+    // rower ma ~96 px długości: jest w cieniu, jeśli cień pada na środek albo na przód / tył roweru
+    var cien = faza === 'jazda' ? (wCieniu(px, PY) || wCieniu(px, PY - 18) || wCieniu(px, PY + 18)) : true;
     heat = clamp(heat + (cien ? -45 : 25) * dt, 0, 100);
-    if (heat >= 100 && !koniec) { heat = 45; strata('upal'); }
-    if (heat > 65) { dymT -= dt; if (dymT <= 0) { dym.push({ x: px + (rng.float() - 0.5) * 20, y: PY + 52, t: 0.9 }); dymT = 0.08; } }
+    if (heat >= 100 && !koniec && faza === 'jazda') { heat = 45; strata('upal'); }
+    if (heat > 65) { dymT -= dt; if (dymT <= 0) { dym.push({ x: px + (rng.float() - 0.5) * 20, y: by3 + 52, t: 0.9 }); dymT = 0.08; } }
     dym.forEach(function (d) { d.y += dy * 0.6; d.t -= dt; }); dym = dym.filter(function (d) { return d.t > 0; });
-    if (!koniec) {
+    if (faza === 'fin') {   // finał: rower odjeżdża prosto w górę, poza ekran
+      finT += dt; by3 -= (110 + 460 * finT) * dt;
+      if (by3 < -110 && !koniec) { koniec = true; levelDone(true, 40 * zyc); }
+    } else if (!koniec) {
       if (zyc <= 0) { koniec = true; levelDone(false, 0); }
-      else if (t >= 60) { koniec = true; levelDone(true, 40 * zyc); }
+      else if (t >= 60) { faza = 'fin'; finT = 0; }
     }
   }
   function draw() {
@@ -579,17 +662,30 @@ function poziom3() {
     ctx.fillStyle = P.linia; ctx.fillRect(68, 0, 2, H); ctx.fillRect(290, 0, 2, H);
     ctx.fillStyle = '#faf6ea'; for (var y2 = -48 + (scroll % 48); y2 < H; y2 += 48) ctx.fillRect(178, y2, 4, 26);
     boki.forEach(function (b) { ctx.fillStyle = b.d ? '#8fa77a' : '#a9bd93'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.3); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.linia; ctx.stroke(); });
-    strefy.forEach(function (z) {
-      ctx.beginPath();   // jedna ścieżka = suma kół, wypełniona raz (bez podwójnego przyciemniania w miejscach nakładania)
-      z.kola.forEach(function (c) { ctx.moveTo(c.x + c.r, z.y0 + c.y); ctx.arc(c.x, z.y0 + c.y, c.r, 0, 6.2832); });
-      ctx.fillStyle = 'rgba(47,53,96,.36)'; ctx.fill();
-      ctx.fillStyle = 'rgba(230,230,232,.5)';   // plamki światła przebijającego przez liście
-      z.pl.forEach(function (p) { var c = z.kola[p.ci]; ctx.beginPath(); ctx.arc(c.x + p.fx * c.r * 1.1, z.y0 + c.y + p.fy * c.r * 1.1, p.r, 0, 6.3); ctx.fill(); });
+    // cienie koron: wszystkie elipsy w jednej ścieżce = jedno wypełnienie (bez podwójnego przyciemniania); liście na końcach kołyszą się na wietrze
+    ctx.beginPath();
+    drzewa.forEach(function (d) {
+      if (d.y < -d.R * 2 || d.y > H + d.R * 2) return;
+      d.el.forEach(function (e) {
+        var c = elCienia(d, e, Math.sin(t * 1.3 + d.ph + e.k * 4) * (0.6 + 2.4 * e.k));
+        ctx.moveTo(c.x + c.rx * Math.cos(e.rot), c.y + c.rx * Math.sin(e.rot)); ctx.ellipse(c.x, c.y, c.rx, c.ry, e.rot, 0, 6.2832);
+      });
+    });
+    ctx.fillStyle = 'rgba(47,53,96,.36)'; ctx.fill();
+    // same korony przy drodze (te same elipsy, od środka na zewnątrz)
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#6f8a5f';
+    drzewa.forEach(function (d) {
+      if (d.y < -d.R * 2 || d.y > H + d.R * 2) return;
+      d.el.forEach(function (e) {
+        var sw = Math.sin(t * 1.3 + d.ph + e.k * 4) * (0.6 + 2.4 * e.k);
+        ctx.fillStyle = e.k < 0.5 ? '#86a074' : '#a3bb8e';
+        ctx.beginPath(); ctx.ellipse(d.x + e.ox + sw, d.y + e.oy + sw * 0.6, e.rx, e.ry, e.rot, 0, 6.2832); ctx.fill(); ctx.stroke();
+      });
     });
     butle.forEach(function (b) { ctx.drawImage(SPR.butla, b.x - 10, b.y - 20, 20, 40); ctx.fillStyle = '#ffd54a'; var s = Math.sin(t * 6) * 3; ctx.fillRect(b.x - 18 + s, b.y - 10, 3, 3); ctx.fillRect(b.x + 16 - s, b.y + 4, 3, 3); });
     muchy.forEach(function (m) { var sp = m.bee ? SPR.pszczola : SPR.mucha, k = 4; ctx.drawImage(sp, m.x - sp.width * k / 2, m.y - sp.height * k / 2, sp.width * k, sp.height * k); });
     dym.forEach(function (d) { ctx.fillStyle = 'rgba(154,154,166,' + d.t * 0.8 + ')'; ctx.fillRect(d.x - 4, d.y, 9, 9); });
-    rowerRys(px, PY, 0, 3, inv > 0 && Math.floor(t * 12) % 2 === 0);
+    rowerRys(px, by3, 0, 3, inv > 0 && Math.floor(t * 12) % 2 === 0, skr);
     if (blysk > 0) { ctx.fillStyle = 'rgba(224,64,79,' + (blysk * 0.7) + ')'; ctx.fillRect(0, 0, W, H); }
     plytkaTytulu(POZIOMY[2].tytul); paskCzasu(t, 60);
     tekst('UPAŁ', 16, 99, 10, P.tusz, 'left', true);
@@ -610,18 +706,18 @@ function poziom4() {
   var rng = makeRng();
   var t = 0, zyc = 5, px = 180, target = 180, os = 0, inv = 0, blysk = 0, koniec = false, scroll = 0, SP = 190, PY = 500, ZAJAC_V = 250;
   var kamienie = [], krzaki = [], zajace = [], deko = [], pluski = [], razem = 0, omin = 0, nastO = 1.2, kurD = 680;
-  var faza = 'jazda', animT = 0, rot = 0, bx = 180, by = PY, bsk = 3, plusnal = false, duzy = null, dzT = 0;
+  var faza = 'jazda', animT = 0, rot = 0, bx = 180, by = PY, bsk = 3, plusnal = false, duzy = null, dzT = 0, skr = 0, pxPrev = 180;
   function genDeko() { while (kurD > -100) { kurD -= 70 + rng.float() * 90; var l = rng.float() < 0.5; deko.push({ x: l ? 6 + rng.float() * 14 : 306 + rng.float() * 44, y: kurD, r: 12 + rng.float() * 14 }); } }
   genDeko();
-  function strata() { if (/[?&]bezsmierci/.test(location.search)) return; zyc--; inv = 1.2; blysk = 0.35; sfx.aua(); emit('zycie_stracone', { zycia: zyc }); }   // ?bezsmierci – tylko do testów
+  function strata() { zyc--; inv = 1.2; blysk = 0.35; sfx.aua(); emit('zycie_stracone', { zycia: zyc }); }
   function spawnPrzeszkoda() {
     razem++;
     if (rng.float() < 0.72) {
       var kx = 98 + rng.float() * 168;
-      kamienie.push({ x: kx, y: -20 }); emit('przeszkoda', { typ: 'kamien' });
+      kamienie.push({ x: kx, y: -20, v: rng.int(2) }); emit('przeszkoda', { typ: 'kamien' });
       if (rng.float() < 0.35) {   // czasem dwa kamienie obok siebie z przerwą na przejazd
         var kx2 = kx > 180 ? kx - 70 - rng.float() * 40 : kx + 70 + rng.float() * 40; razem++;
-        kamienie.push({ x: clamp(kx2, 92, 272), y: -20 - rng.float() * 60 }); emit('przeszkoda', { typ: 'kamien' });
+        kamienie.push({ x: clamp(kx2, 92, 272), y: -20 - rng.float() * 60, v: rng.int(2) }); emit('przeszkoda', { typ: 'kamien' });
       }
     }
     else { var s = rng.float() < 0.5 ? -1 : 1; krzaki.push({ side: s, x: s < 0 ? 22 : 318, y: -30, trigger: 260 + rng.float() * 160, stan: 'czeka' }); emit('przeszkoda', { typ: 'zajac' }); }
@@ -633,12 +729,13 @@ function poziom4() {
     if (faza === 'jazda') {
       os = osz(); if (os) target = clamp(target + os * 260 * dt, 90, 270);
       px += (target - px) * Math.min(1, dt * 12); bx = px;
+      skr += (clamp((px - pxPrev) / Math.max(dt, 0.001) / 220, -1, 1) - skr) * Math.min(1, dt * 12); pxPrev = px;
       if (t < 54) { nastO -= dt; if (nastO <= 0) { spawnPrzeszkoda(); nastO = 0.95 - 0.35 * (t / 54) + rng.float() * 0.22; } }
     }
     deko.forEach(function (d) { d.y += dy; }); deko = deko.filter(function (d) { return d.y < 700; }); kurD += dy; genDeko();
     kamienie.forEach(function (k) {
       k.y += dy;
-      if (faza === 'jazda' && !k.trafiony && inv <= 0 && Math.hypot(k.x - px, k.y - PY) < 28) { k.trafiony = true; strata(); }
+      if (faza === 'jazda' && !k.trafiony && inv <= 0 && Math.abs(k.x - px) < 30 && Math.abs(k.y - PY) < 48) { k.trafiony = true; strata(); }   // rower ±14 × ±36, kamień ±16 × ±12
       if (!k.liczony && k.y > PY + 70) { k.liczony = true; if (!k.trafiony) { omin++; emit('ominiete', { typ: 'kamien' }); } }
     });
     kamienie = kamienie.filter(function (k) { return k.y < 700; });
@@ -649,13 +746,15 @@ function poziom4() {
     krzaki = krzaki.filter(function (k) { return k.y < 700; });
     zajace.forEach(function (z) {
       z.x += z.vx * dt; z.y += dy * 0.9;
-      if (faza === 'jazda' && !z.trafiony && inv <= 0 && Math.hypot(z.x - px, z.y - PY) < 28) { z.trafiony = true; strata(); }
+      if (faza === 'jazda' && !z.trafiony && inv <= 0 && Math.abs(z.x - px) < 34 && Math.abs(z.y - PY) < 48) { z.trafiony = true; strata(); }   // zając ±20 × ±12
       if (!z.liczony && (z.x < 8 || z.x > 352 || z.y > PY + 70)) { z.liczony = true; if (!z.trafiony) { omin++; emit('ominiete', { typ: 'zajac' }); } }
     });
     zajace = zajace.filter(function (z) { return z.x > -40 && z.x < 400 && z.y < 700; });
     // finał: wielki zając, którego nie da się uniknąć (sterowanie zablokowane), wpycha bohatera do rowu
     if (faza === 'zajac') {
       dzT += dt;
+      by += (330 - by) * Math.min(1, dt * 2.2); skr += (0 - skr) * Math.min(1, dt * 8);   // po końcu rozgrywki rower wyjeżdża na środek ekranu
+      if (dzT <= 0.9) duzy.y = by - 4;
       if (dzT > 0.9) {
         duzy.x += duzy.vx * dt;
         if (duzy.x - px < 70) { faza = 'rów'; animT = 0; blysk = 0.5; sfx.aua(); emit('zajac_koncowy', {}); }
@@ -691,11 +790,15 @@ function poziom4() {
         tekst('!', k.x - 22 * k.side, k.y - 20, 26, P.serce, 'center');
       }
     });
-    kamienie.forEach(function (k) { ctx.drawImage(SPR.kamien, k.x - 18, k.y - 15, 35, 30); });
+    kamienie.forEach(function (k) {
+      var sp = k.v ? SPR.kamien2 : SPR.kamien, w2 = 42, h2 = sp.height * 1.75;
+      ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(k.x + 2, k.y + h2 * 0.42, w2 * 0.45, 5, 0, 0, 6.3); ctx.fill();
+      ctx.drawImage(sp, k.x - w2 / 2, k.y - h2 / 2, w2, h2);
+    });
     zajace.forEach(function (z) { ctx.save(); ctx.translate(z.x, z.y); if (z.vx < 0) ctx.scale(-1, 1); ctx.drawImage(SPR.zajac, -30, -22, 60, 44); ctx.restore(); });
-    rowerRys(bx, by, rot, bsk, faza === 'jazda' && inv > 0 && Math.floor(t * 12) % 2 === 0);
+    rowerRys(bx, by, rot, bsk, faza === 'jazda' && inv > 0 && Math.floor(t * 12) % 2 === 0, faza === 'rów' ? 0 : skr);
     if (duzy && duzy.x > -150) { ctx.save(); ctx.translate(duzy.x, duzy.y); ctx.scale(-1, 1); ctx.drawImage(SPR.zajac, -75, -55, 150, 110); ctx.restore(); }
-    if (faza === 'zajac' && dzT < 0.9) { tekst('!', 340 + Math.sin(t * 40) * 3, PY - 40, 70, P.serce, 'center'); }
+    if (faza === 'zajac' && dzT < 0.9) { tekst('!', 340 + Math.sin(t * 40) * 3, by - 40, 70, P.serce, 'center'); }
     pluski.forEach(function (p) { ctx.fillStyle = '#9fc4d6'; ctx.fillRect(p.x, p.y, 5, 5); });
     if (faza === 'rów' && animT < 1.4) tekst('Aaaaa!', 150, 440, 22, P.serce, 'center');
     if (blysk > 0) { ctx.fillStyle = 'rgba(224,64,79,' + (blysk * 0.7) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -717,7 +820,7 @@ var WERSY = ['Więc do końca tej mej eskapadki,', 'Czubka nosa nie wyściubiłe
 function poziom5() {
   var rng = makeRng();
   var slowa = []; WERSY.forEach(function (l, i) { l.split(' ').forEach(function (w) { slowa.push({ s: w, li: i, st: 0 }); }); });
-  var N = slowa.length, krok = 60 / 115 / 2, VEL = 190, YS = 330, YL = 520;
+  var N = slowa.length, krok = 60 / 115 / 2, VEL = 190, YS = 330, YL = 520, OKNO = 30;
   var plan = [], s = 6, last = -1;
   for (var i = 0; i < N; i++) {
     s += [2, 3, 3, 4, 4, 5][rng.int(6)]; var lane = rng.int(4);
@@ -729,11 +832,13 @@ function poziom5() {
     if (koniec) return;
     flash[l] = 0.15; var best = null, bd = 1e9, blisko = false;
     nuty.forEach(function (n) { if (n.lane === l && n.stan === 'leci') { var d = Math.abs(n.y - YL); if (d < bd) { bd = d; best = n; } if (d < 70) blisko = true; } });
-    if (best && bd <= 38) {
+    if (best && bd <= OKNO) {
       best.stan = 'trafiona'; trafione++; if (res < N) slowa[res].st = 1; res++;
-      var ideal = bd < 14; efekty.push({ x: 24 + l * 78 + 39, y: YL - 30, t: 0.6, txt: ideal ? 'idealnie!' : 'dobrze' });
+      var ideal = bd < 12; efekty.push({ x: 24 + l * 78 + 39, y: YL - 30, t: 0.6, txt: ideal ? 'idealnie!' : 'dobrze' });
       sfx.nuta(l); emit('nuta_trafiona', { dokl: ideal ? 1 : 0 });
-    } else if (!blisko) { strac(); emit('nuta_pudlo', { typ: 'zla' }); }
+    } else {   // stuknięcie bez nutki na linii (za wcześnie, za późno, w pustą kolumnę) = skucha
+      strac(); sfx.pudlo(); efekty.push({ x: 24 + l * 78 + 39, y: YL - 30, t: 0.7, txt: 'Skucha!', zle: true }); emit('nuta_pudlo', { typ: 'zla' });
+    }
   }
   var MAPA = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, d: 0, f: 1, j: 2, k: 3 };
   function update(dt) {
@@ -742,7 +847,7 @@ function poziom5() {
     nuty.forEach(function (n) {
       if (n.stan === 'leci') {
         n.y += VEL * dt;
-        if (n.y > YL + 38) { n.stan = 'pudlo'; if (res < N) slowa[res].st = 2; res++; strac(); sfx.pudlo(); emit('nuta_pudlo', { typ: 'przeciek' }); }
+        if (n.y > YL + OKNO) { n.stan = 'pudlo'; if (res < N) slowa[res].st = 2; res++; strac(); sfx.pudlo(); efekty.push({ x: 24 + n.lane * 78 + 39, y: YL - 30, t: 0.7, txt: 'Skucha!', zle: true }); emit('nuta_pudlo', { typ: 'przeciek' }); }
       } else if (n.stan === 'trafiona') { n.y = -999; }
     });
     nuty = nuty.filter(function (n) { return n.y < 700 && n.y > -100; });
@@ -782,9 +887,10 @@ function poziom5() {
       ctx.fillStyle = (l % 2 ? 'rgba(138,123,102,.07)' : 'rgba(138,123,102,.16)'); ctx.fillRect(24 + l * 78, 336, 78, 256);
       if (flash[l] > 0) { ctx.fillStyle = 'rgba(255,233,168,' + flash[l] * 3 + ')'; ctx.fillRect(24 + l * 78, 336, 78, 256); }
     }
-    ctx.setLineDash([6, 5]); ctx.strokeStyle = P.linia; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(24, YL); ctx.lineTo(336, YL); ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([8, 5]); ctx.strokeStyle = '#8a6a10'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(24, YL); ctx.lineTo(336, YL); ctx.stroke(); ctx.setLineDash([]);   // linia = tu trzeba stuknąć
+    ctx.fillStyle = '#8a6a10'; [[24, 1], [336, -1]].forEach(function (a) { ctx.beginPath(); ctx.moveTo(a[0] - a[1] * 12, YL - 9); ctx.lineTo(a[0] + a[1] * 2, YL); ctx.lineTo(a[0] - a[1] * 12, YL + 9); ctx.fill(); });
     nuty.forEach(function (n) { if (n.stan === 'leci' || n.stan === 'pudlo') { ctx.globalAlpha = n.stan === 'pudlo' ? 0.4 : 1; ctx.drawImage(SPR.nuty[n.lane], 24 + n.lane * 78 + 39 - 14, n.y - 18, 28, 36); ctx.globalAlpha = 1; } });
-    efekty.forEach(function (e) { ctx.globalAlpha = Math.min(1, e.t * 2); tekst(e.txt, e.x, e.y, 12, '#8a6a10', 'center'); ctx.globalAlpha = 1; });
+    efekty.forEach(function (e) { ctx.globalAlpha = Math.min(1, e.t * 2); tekst(e.txt, e.x, e.y, 13, e.zle ? P.serce : '#8a6a10', 'center'); ctx.globalAlpha = 1; });
     var znaki = ['←', '↓', '↑', '→'];
     for (var p = 0; p < 4; p++) {
       var cx = 63 + p * 78; ctx.beginPath(); ctx.arc(cx, 566, 26, 0, 6.3); ctx.fillStyle = flash[p] > 0 ? '#ffd877' : P.krem; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = P.linia; ctx.stroke();
@@ -848,7 +954,6 @@ function scenaTytul() {
     draw: function () {
       tloPapier();
       tekst('ERZE', 180, 220, 76, P.tusz, 'center');
-      tekst('gra do piosenki', 180, 260, 16, P.linia, 'center');
       tekst('Oskar Żyndul · Ściek nr 16', 180, 600, 12, P.linia, 'center');
       przycisk(btn);
       if (szlam && szlam.online && !szlam.player) przycisk(btnLogin);
@@ -1000,4 +1105,5 @@ if (qp) {
 } else { idz(scenaTytul()); }
 requestAnimationFrame(petla);
 })();
+
 
