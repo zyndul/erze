@@ -11,7 +11,8 @@ ctx.setTransform(2, 0, 0, 2, 0, 0);
 ctx.imageSmoothingEnabled = false;
 
 var P = { papier: '#f1e9d8', tusz: '#4a3f30', linia: '#8a7b66', krem: '#faf6ea', serce: '#e0404f', sercePuste: '#cfc6b4', zolty: '#f2c14e' };
-var HAND = '"Segoe Print","Comic Sans MS",cursive', MONO = '"Courier New",monospace';
+// Czcionki zahardkodowane jako bezszeryfowe (na Androidzie "cursive" dawało nieczytelne zawijasy)
+var HAND = 'Roboto, "Segoe UI", Arial, Helvetica, sans-serif', MONO = 'Roboto, "Segoe UI", Arial, Helvetica, sans-serif';
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
 // ---------- SDK portalu (opcjonalne) ----------
@@ -519,8 +520,14 @@ function poziom3() {
       kur -= 330 + rng.float() * 250;
       var len = 220 + rng.float() * 160, w = 120 + rng.float() * 100, typ = rng.int(5), x0 = 70, x1 = 290;
       if (typ === 0) x1 = 70 + w; else if (typ === 1) x0 = 290 - w; else if (typ === 2) { x0 = 180 - w / 2; x1 = 180 + w / 2; }
-      var pl = []; for (var i = 0; i < 6; i++) pl.push({ fx: rng.float(), fy: rng.float(), r: 3 + rng.float() * 4 });
-      strefy.push({ y0: kur - len, y1: kur, x0: x0, x1: x1, pl: pl }); kur -= len;
+      // cień jako nierówna plama z nakładających się kół (jak rzucany przez korony drzew), zwężona na końcach
+      var kola = [], sz = x1 - x0, kk = Math.max(1, Math.round(sz / 75));
+      for (var yy = 0; yy <= len; yy += 36) {
+        var kont = 0.5 + 0.5 * Math.sin(Math.PI * yy / len);
+        for (var q = 0; q < kk; q++) kola.push({ x: x0 + (q + 0.5 + (rng.float() - 0.5) * 0.6) * sz / kk, y: yy + (rng.float() - 0.5) * 24, r: (28 + rng.float() * 26) * (0.5 + 0.5 * kont) });
+      }
+      var pl = []; for (var i = 0; i < 7; i++) { var ci = rng.int(kola.length); pl.push({ ci: ci, fx: rng.float() - 0.5, fy: rng.float() - 0.5, r: 3 + rng.float() * 4 }); }
+      strefy.push({ y0: kur - len, y1: kur, x0: x0, x1: x1, pl: pl, kola: kola }); kur -= len;
     }
     while (kurB > -200) { kurB -= 80 + rng.float() * 110; var l = rng.float() < 0.5; boki.push({ x: l ? 8 + rng.float() * 44 : 308 + rng.float() * 44, y: kurB, r: 16 + rng.float() * 22, d: rng.float() < 0.5 }); }
   }
@@ -534,7 +541,7 @@ function poziom3() {
     os = osz(); if (os) target = clamp(target + os * 260 * dt, 84, 276);
     px += (target - px) * Math.min(1, dt * 12);
     var dy = SP * dt; kur += dy; kurB += dy;
-    strefy.forEach(function (z) { z.y0 += dy; z.y1 += dy; }); strefy = strefy.filter(function (z) { return z.y0 < 700; });
+    strefy.forEach(function (z) { z.y0 += dy; z.y1 += dy; }); strefy = strefy.filter(function (z) { return z.y0 < 760; });
     boki.forEach(function (b) { b.y += dy; }); boki = boki.filter(function (b) { return b.y < 700; });
     gen();
     nastM -= dt;
@@ -555,7 +562,7 @@ function poziom3() {
       if (Math.hypot(b.x - px, b.y - PY) < 32) { b.usun = true; if (zyc < 5) zyc++; sfx.pickup(); emit('butelka', {}); }
     });
     butle = butle.filter(function (b) { return !b.usun && b.y < 700; });
-    var cien = strefy.some(function (z) { return px >= z.x0 && px <= z.x1 && PY >= z.y0 && PY <= z.y1; });
+    var cien = strefy.some(function (z) { return z.kola.some(function (c) { return Math.hypot(px - c.x, PY - (z.y0 + c.y)) < c.r * 0.92; }); });
     heat = clamp(heat + (cien ? -45 : 25) * dt, 0, 100);
     if (heat >= 100 && !koniec) { heat = 45; strata('upal'); }
     if (heat > 65) { dymT -= dt; if (dymT <= 0) { dym.push({ x: px + (rng.float() - 0.5) * 20, y: PY + 52, t: 0.9 }); dymT = 0.08; } }
@@ -573,10 +580,11 @@ function poziom3() {
     ctx.fillStyle = '#faf6ea'; for (var y2 = -48 + (scroll % 48); y2 < H; y2 += 48) ctx.fillRect(178, y2, 4, 26);
     boki.forEach(function (b) { ctx.fillStyle = b.d ? '#8fa77a' : '#a9bd93'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.3); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.linia; ctx.stroke(); });
     strefy.forEach(function (z) {
-      rr(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0, 28); ctx.fillStyle = 'rgba(47,53,96,.42)'; ctx.fill();
-      ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(47,53,96,.6)'; ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(230,230,232,.55)';
-      z.pl.forEach(function (p) { ctx.beginPath(); ctx.arc(z.x0 + 14 + p.fx * (z.x1 - z.x0 - 28), z.y0 + 14 + p.fy * (z.y1 - z.y0 - 28), p.r, 0, 6.3); ctx.fill(); });
+      ctx.beginPath();   // jedna ścieżka = suma kół, wypełniona raz (bez podwójnego przyciemniania w miejscach nakładania)
+      z.kola.forEach(function (c) { ctx.moveTo(c.x + c.r, z.y0 + c.y); ctx.arc(c.x, z.y0 + c.y, c.r, 0, 6.2832); });
+      ctx.fillStyle = 'rgba(47,53,96,.36)'; ctx.fill();
+      ctx.fillStyle = 'rgba(230,230,232,.5)';   // plamki światła przebijającego przez liście
+      z.pl.forEach(function (p) { var c = z.kola[p.ci]; ctx.beginPath(); ctx.arc(c.x + p.fx * c.r * 1.1, z.y0 + c.y + p.fy * c.r * 1.1, p.r, 0, 6.3); ctx.fill(); });
     });
     butle.forEach(function (b) { ctx.drawImage(SPR.butla, b.x - 10, b.y - 20, 20, 40); ctx.fillStyle = '#ffd54a'; var s = Math.sin(t * 6) * 3; ctx.fillRect(b.x - 18 + s, b.y - 10, 3, 3); ctx.fillRect(b.x + 16 - s, b.y + 4, 3, 3); });
     muchy.forEach(function (m) { var sp = m.bee ? SPR.pszczola : SPR.mucha, k = 4; ctx.drawImage(sp, m.x - sp.width * k / 2, m.y - sp.height * k / 2, sp.width * k, sp.height * k); });
@@ -602,13 +610,20 @@ function poziom4() {
   var rng = makeRng();
   var t = 0, zyc = 5, px = 180, target = 180, os = 0, inv = 0, blysk = 0, koniec = false, scroll = 0, SP = 190, PY = 500, ZAJAC_V = 250;
   var kamienie = [], krzaki = [], zajace = [], deko = [], pluski = [], razem = 0, omin = 0, nastO = 1.2, kurD = 680;
-  var faza = 'jazda', animT = 0, rot = 0, bx = 180, by = PY, bsk = 3, plusnal = false;
+  var faza = 'jazda', animT = 0, rot = 0, bx = 180, by = PY, bsk = 3, plusnal = false, duzy = null, dzT = 0;
   function genDeko() { while (kurD > -100) { kurD -= 70 + rng.float() * 90; var l = rng.float() < 0.5; deko.push({ x: l ? 6 + rng.float() * 14 : 306 + rng.float() * 44, y: kurD, r: 12 + rng.float() * 14 }); } }
   genDeko();
-  function strata() { zyc--; inv = 1.2; blysk = 0.35; sfx.aua(); emit('zycie_stracone', { zycia: zyc }); }
+  function strata() { if (/[?&]bezsmierci/.test(location.search)) return; zyc--; inv = 1.2; blysk = 0.35; sfx.aua(); emit('zycie_stracone', { zycia: zyc }); }   // ?bezsmierci – tylko do testów
   function spawnPrzeszkoda() {
     razem++;
-    if (rng.float() < 0.62) { kamienie.push({ x: 98 + rng.float() * 168, y: -20 }); emit('przeszkoda', { typ: 'kamien' }); }
+    if (rng.float() < 0.72) {
+      var kx = 98 + rng.float() * 168;
+      kamienie.push({ x: kx, y: -20 }); emit('przeszkoda', { typ: 'kamien' });
+      if (rng.float() < 0.35) {   // czasem dwa kamienie obok siebie z przerwą na przejazd
+        var kx2 = kx > 180 ? kx - 70 - rng.float() * 40 : kx + 70 + rng.float() * 40; razem++;
+        kamienie.push({ x: clamp(kx2, 92, 272), y: -20 - rng.float() * 60 }); emit('przeszkoda', { typ: 'kamien' });
+      }
+    }
     else { var s = rng.float() < 0.5 ? -1 : 1; krzaki.push({ side: s, x: s < 0 ? 22 : 318, y: -30, trigger: 260 + rng.float() * 160, stan: 'czeka' }); emit('przeszkoda', { typ: 'zajac' }); }
   }
   function pkt() { return 20 * zyc + Math.round(100 * Math.min(1, omin / Math.max(1, razem))); }
@@ -618,7 +633,7 @@ function poziom4() {
     if (faza === 'jazda') {
       os = osz(); if (os) target = clamp(target + os * 260 * dt, 90, 270);
       px += (target - px) * Math.min(1, dt * 12); bx = px;
-      if (t < 54) { nastO -= dt; if (nastO <= 0) { spawnPrzeszkoda(); nastO = 1.1 - 0.4 * (t / 54) + rng.float() * 0.25; } }
+      if (t < 54) { nastO -= dt; if (nastO <= 0) { spawnPrzeszkoda(); nastO = 0.95 - 0.35 * (t / 54) + rng.float() * 0.22; } }
     }
     deko.forEach(function (d) { d.y += dy; }); deko = deko.filter(function (d) { return d.y < 700; }); kurD += dy; genDeko();
     kamienie.forEach(function (k) {
@@ -638,6 +653,14 @@ function poziom4() {
       if (!z.liczony && (z.x < 8 || z.x > 352 || z.y > PY + 70)) { z.liczony = true; if (!z.trafiony) { omin++; emit('ominiete', { typ: 'zajac' }); } }
     });
     zajace = zajace.filter(function (z) { return z.x > -40 && z.x < 400 && z.y < 700; });
+    // finał: wielki zając, którego nie da się uniknąć (sterowanie zablokowane), wpycha bohatera do rowu
+    if (faza === 'zajac') {
+      dzT += dt;
+      if (dzT > 0.9) {
+        duzy.x += duzy.vx * dt;
+        if (duzy.x - px < 70) { faza = 'rów'; animT = 0; blysk = 0.5; sfx.aua(); emit('zajac_koncowy', {}); }
+      }
+    } else if (faza === 'rów' && duzy) { duzy.x += duzy.vx * dt; }
     if (faza === 'rów') {
       animT += dt; bx += (48 - bx) * Math.min(1, dt * 3); by += 55 * dt; rot -= dt * 3.4; bsk = 3 * (1 - 0.2 * Math.min(1, animT / 1.6));
       if (animT > 0.9 && !plusnal) { plusnal = true; sfx.plusk(); for (var i = 0; i < 14; i++) pluski.push({ x: 48, y: by, vx: (rng.float() - 0.5) * 240, vy: -rng.float() * 260, t: 0.7 }); }
@@ -645,7 +668,7 @@ function poziom4() {
       if (animT >= 1.9 && !koniec) { koniec = true; levelDone(true, pkt()); }
     } else if (!koniec) {
       if (zyc <= 0) { koniec = true; levelDone(false, 0); }
-      else if (t >= 60) { faza = 'rów'; }
+      else if (t >= 60 && faza === 'jazda') { faza = 'zajac'; dzT = 0; duzy = { x: 450, y: PY - 4, vx: -600 }; }
     }
   }
   function krzakRys(x, y, r) {
@@ -671,6 +694,8 @@ function poziom4() {
     kamienie.forEach(function (k) { ctx.drawImage(SPR.kamien, k.x - 18, k.y - 15, 35, 30); });
     zajace.forEach(function (z) { ctx.save(); ctx.translate(z.x, z.y); if (z.vx < 0) ctx.scale(-1, 1); ctx.drawImage(SPR.zajac, -30, -22, 60, 44); ctx.restore(); });
     rowerRys(bx, by, rot, bsk, faza === 'jazda' && inv > 0 && Math.floor(t * 12) % 2 === 0);
+    if (duzy && duzy.x > -150) { ctx.save(); ctx.translate(duzy.x, duzy.y); ctx.scale(-1, 1); ctx.drawImage(SPR.zajac, -75, -55, 150, 110); ctx.restore(); }
+    if (faza === 'zajac' && dzT < 0.9) { tekst('!', 340 + Math.sin(t * 40) * 3, PY - 40, 70, P.serce, 'center'); }
     pluski.forEach(function (p) { ctx.fillStyle = '#9fc4d6'; ctx.fillRect(p.x, p.y, 5, 5); });
     if (faza === 'rów' && animT < 1.4) tekst('Aaaaa!', 150, 440, 22, P.serce, 'center');
     if (blysk > 0) { ctx.fillStyle = 'rgba(224,64,79,' + (blysk * 0.7) + ')'; ctx.fillRect(0, 0, W, H); }
